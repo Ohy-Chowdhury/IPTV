@@ -3,79 +3,43 @@ package com.example.myiptv.data
 import android.content.Context
 import android.content.SharedPreferences
 
-class SharedPreferencesFavoriteStore(
-    context: Context,
-    prefsName: String = DEFAULT_PREFS_NAME
-) {
+class SharedPreferencesFavoriteStore(context: Context) {
     private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    @Synchronized
-    fun getFavoriteIds(): Set<String> {
-        return prefs.getStringSet(KEY_FAVORITE_IDS, emptySet())
-            ?.toSet()
-            .orEmpty()
+    fun getAll(): Set<String> {
+        return prefs.getStringSet(KEY_FAVORITES, emptySet())?.toSet() ?: emptySet()
     }
 
-    @Synchronized
-    fun isFavorite(channelId: String): Boolean {
-        return prefs.getStringSet(KEY_FAVORITE_IDS, emptySet())
-            ?.contains(channelId) == true
+    fun isFavorite(channelUrl: String): Boolean {
+        return getAll().contains(channelUrl)
     }
 
-    /**
-     * Toggles [channelId] in favorites and returns the new state
-     * (`true` if added, `false` if removed).
-     */
-    @Synchronized
-    fun toggleFavorite(channelId: String): Boolean {
-        val updated = prefs.getStringSet(KEY_FAVORITE_IDS, emptySet())
-            ?.toMutableSet()
-            ?: mutableSetOf()
-
-        val isNowFavorite = if (updated.contains(channelId)) {
-            updated.remove(channelId)
+    fun toggle(channelUrl: String): Boolean {
+        val updated = prefs.getStringSet(KEY_FAVORITES, emptySet())?.toMutableSet() ?: mutableSetOf()
+        val nowFavorite = if (updated.contains(channelUrl)) {
+            updated.remove(channelUrl)
             false
         } else {
-            updated.add(channelId)
+            updated.add(channelUrl)
             true
         }
-
-        prefs.edit()
-            .putStringSet(KEY_FAVORITE_IDS, updated)
-            .apply()
-
-        return isNowFavorite
+        prefs.edit().putStringSet(KEY_FAVORITES, updated).apply()
+        return nowFavorite
     }
 
-    @Synchronized
-    fun setFavorite(channelId: String, favorite: Boolean) {
-        val updated = prefs.getStringSet(KEY_FAVORITE_IDS, emptySet())
-            ?.toMutableSet()
-            ?: mutableSetOf()
-
-        val changed = if (favorite) {
-            updated.add(channelId)
-        } else {
-            updated.remove(channelId)
-        }
-
-        if (changed) {
-            prefs.edit()
-                .putStringSet(KEY_FAVORITE_IDS, updated)
-                .apply()
-        }
+    fun setFavorite(channelUrl: String, favorite: Boolean) {
+        val updated = prefs.getStringSet(KEY_FAVORITES, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (favorite) updated.add(channelUrl) else updated.remove(channelUrl)
+        prefs.edit().putStringSet(KEY_FAVORITES, updated).apply()
     }
 
-    @Synchronized
     fun clear() {
-        prefs.edit()
-            .remove(KEY_FAVORITE_IDS)
-            .apply()
+        prefs.edit().remove(KEY_FAVORITES).apply()
     }
 
     companion object {
-        const val DEFAULT_PREFS_NAME = "my_iptv_favorites"
-        private const val KEY_FAVORITE_IDS = "favorite_channel_ids"
+        private const val PREFS_NAME = "myiptv_favorites"
+        private const val KEY_FAVORITES = "favorite_urls"
     }
 }
